@@ -22,9 +22,12 @@ Rank 14 of 23 in the assembly Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How Unitig Relay works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-Corrects overlapping read pairs and builds canonical k-mer graphs, normally progressing from k=21 to k=61 with conditional k=41 and k=127 stages.
-It applies spectrum correction, restores supported low-coverage bridges, and cleans tips, weak paths, and bubbles.
-Nonbranching paths seed the next graph, and the final graph emits contigs of at least 500 bases.
+- Corrects overlapping read pairs
+- Normally builds canonical k-mer graphs from k=21 to k=61, with conditional k=41 and k=127 stages
+- Applies spectrum correction
+- Restores supported low-coverage bridges
+- Seeds the next graph with nonbranching paths after cleaning tips, weak paths and bubbles
+- Emits final contigs of at least 500 bases
 
 ## Design compared with established tools
 

@@ -102,8 +102,8 @@
 <rect x="16" y="1376" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="1395.96" font-size="11" fill="#56657a" font-weight="600">Graph model · If another k remains</text>
 <text x="28" y="1418.04" font-size="14" fill="#202c3a" font-weight="600">Relay unitigs to larger k</text>
-<text x="28" y="1438.32" font-size="12" fill="#56657a">Keep originals; replace carry with 2× ≤32,768 bp pieces, overlap next</text>
-<text x="28" y="1453.32" font-size="12" fill="#56657a">k−1; Q40, Q0 at marked crossings.</text>
+<text x="28" y="1438.32" font-size="12" fill="#56657a">Keep reads; replace old unitigs: 2 copies per ≤32,768 bp piece; next</text>
+<text x="28" y="1453.32" font-size="12" fill="#56657a">k−1 overlap; Q40, Q0 at marked crossings.</text>
 </g>
 <g data-input="manifest">
 <rect x="16" y="64" width="448" height="48" fill="#edf2f3" rx="6"/>

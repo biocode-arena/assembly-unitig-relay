@@ -828,7 +828,7 @@
     {
       "id": "relay",
       "title": "Relay unitigs to larger k",
-      "detail": "Keep originals; replace carry with 2× ≤32,768 bp pieces, overlap next k−1; Q40, Q0 at marked crossings.",
+      "detail": "Keep reads; replace old unitigs: 2 copies per ≤32,768 bp piece; next k−1 overlap; Q40, Q0 at marked crossings.",
       "methods": [
         "graph_model/de_bruijn_graph/iterative_multi_k_de_bruijn"
       ],
