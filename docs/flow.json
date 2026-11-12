@@ -1,0 +1,984 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "Unitig Relay",
+  "category": "assembly",
+  "source": {
+    "files": [
+      "build.sh",
+      "dev_synth.py",
+      "dev_tests.py",
+      "devcheck.cpp",
+      "run.sh",
+      "src.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "manifest",
+      "label": "Read manifest",
+      "format": "TSV; paired FASTQ paths",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA; length and mean k-mer support"
+    }
+  ],
+  "stages": [
+    {
+      "id": "paired",
+      "title": "Reconcile paired reads",
+      "detail": "Trim adapters; use overlaps ≥35 bp to correct mate bases by quality, keeping two separate reads.",
+      "methods": [
+        "read_error_handling/overlap_based_correction/overlap_consensus_correction"
+      ],
+      "condition": null,
+      "drops": "adapter bases; reads under 31 bp",
+      "reads": [
+        "manifest"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            10,
+            10
+          ],
+          "snippet": "exec \"$root/assembler\" \"$1\" \"$2\" \"$3\""
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            342,
+            342
+          ],
+          "snippet": "ifstream in(manifest);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            355,
+            355
+          ],
+          "snippet": "if(fields[1]!=\"illumina\")throw runtime_error(\"Only the short/illumina track is supported\");"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            360,
+            360
+          ],
+          "snippet": "Input f((parent/paths[0]).string()),g((parent/paths[1]).string());"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            151,
+            151
+          ],
+          "snippet": "\"SPRIG_PAIR\",\"correct\""
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            381,
+            381
+          ],
+          "snippet": "p.overlap=paircorrect(p.a,p.qa,p.b,p.qb,merge);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            247,
+            247
+          ],
+          "snippet": "size_t p=s.find(\"AGATCGGAAGAG\");"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            272,
+            272
+          ],
+          "snippet": "if(overlap>=35){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            314,
+            314
+          ],
+          "snippet": "if(a[best+j]==br[j])qa[best+j]=qr[j]=char(33+min(60,q1+q2));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            316,
+            316
+          ],
+          "snippet": "char c=q1>=q2?a[best+j]:br[j];"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            224,
+            224
+          ],
+          "snippet": "if(s.size()<31)return;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            254,
+            255
+          ],
+          "snippet": "trimadapter(a,qa);"
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "title": "Set initial k-mer sizes",
+      "detail": "Use k=21 then 61; append 127 if the mean retained read length is at least 220 bp.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            1239,
+            1239
+          ],
+          "snippet": "bool automatic=!getenv(\"SPRIG_K\")&&!getenv(\"SPRIG_MULTI\")&&!getenv(\"SPRIG_KS\");"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1241,
+            1241
+          ],
+          "snippet": "getenv(\"SPRIG_K\")?stoi(getenv(\"SPRIG_K\")):(automatic?21:31)"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1244,
+            1244
+          ],
+          "snippet": "ks.push_back(61);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1245,
+            1245
+          ],
+          "snippet": "if(double(reads.seq.size())/reads.size()>=220)ks.push_back(127);"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "title": "Count canonical k-mers",
+      "detail": "Screen Q≥10 canonical k-mers with two Bloom filters; count candidates exactly and retain counts ≥2.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            443,
+            443
+          ],
+          "snippet": "int k=31,mincount=2;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            485,
+            485
+          ],
+          "snippet": "if((r.seq[p]>>2)<10){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            492,
+            492
+          ],
+          "snippet": "if(++n>=k)f(min(x,y));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            497,
+            497
+          ],
+          "snippet": "Bloom seen(bits),solid(bits);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            514,
+            514
+          ],
+          "snippet": "int n=seen.set(h);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            516,
+            516
+          ],
+          "snippet": "if(n==0)newly+=solid.set(h);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            556,
+            556
+          ],
+          "snippet": "if(!solid.has(h))continue;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            575,
+            575
+          ],
+          "snippet": "__atomic_fetch_add(&count[p],1,__ATOMIC_RELAXED);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            589,
+            589
+          ],
+          "snippet": "if(count[p]<unsigned(mincount))count[p]=0;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1265,
+            1265
+          ],
+          "snippet": "graph.make(reads,threads);"
+        }
+      ]
+    },
+    {
+      "id": "adapt",
+      "title": "Adapt the k-mer schedule",
+      "detail": "Insert k=41 before k=61 if over 30 % of retained k-mers have counts 2–4.",
+      "methods": [],
+      "condition": "If first graph",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            595,
+            595
+          ],
+          "snippet": "low_fraction=double(hist[2]+hist[3]+hist[4])/max<size_t>(1,kept);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1266,
+            1266
+          ],
+          "snippet": "if(automatic&&pass==0&&graph.low_fraction>0.30){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1267,
+            1267
+          ],
+          "snippet": "ks.insert(ks.begin()+1,41);"
+        }
+      ]
+    },
+    {
+      "id": "correct",
+      "title": "Correct read bases",
+      "detail": "Extend a solid k-mer anchor both ways; choose unique substitutions using up to 4 following bases.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            652,
+            660
+          ],
+          "snippet": "if(p!=cap&&count[p]>=2){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            678,
+            678
+          ],
+          "snippet": "int ahead=min(4,step>0?L-j-1:j);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            697,
+            698
+          ],
+          "snippet": "if(winner>=0&&bestscore>=min(3,ahead)&&bestscore>second&&(ahead>=2||((old>>2)<20&&bestcov>=3))){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            706,
+            706
+          ],
+          "snippet": "extend(anchor+k,1,anchorseq);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            707,
+            707
+          ],
+          "snippet": "extend(anchor-1,-1,rc(anchorseq));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1270,
+            1270
+          ],
+          "snippet": "if(getenv(\"SPRIG_RESCUE\")||getenv(\"SPRIG_CORRECT\")||!last)graph.correct(reads,threads);"
+        }
+      ]
+    },
+    {
+      "id": "rescue",
+      "title": "Restore low-depth spans",
+      "detail": "Restore missing k-mers: lower flank depth ≤8, Q≥15, mean Q≥27; require a failed bounded path search.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            159,
+            159
+          ],
+          "snippet": "\"SPRIG_RESCUE\",\"all\""
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            738,
+            740
+          ],
+          "snippet": "if(getenv(\"SPRIG_BRIDGE_ONLY\")){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            790,
+            790
+          ],
+          "snippet": "bad[j+1]=bad[j]+((c>>2)<15);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            817,
+            817
+          ],
+          "snippet": "while(b<n&&depth[b]<2)b++;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            818,
+            818
+          ],
+          "snippet": "if(a>0&&b<n&&min(depth[a-1],depth[b])<=8&&bad[b+k-1]==bad[a]&&qs[b+k-1]-qs[a]>=27*(b+k-1-a)){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            720,
+            723
+          ],
+          "snippet": "for(size_t i=0;i<queue.size()&&queue.size()<1000;i++){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            822,
+            822
+          ],
+          "snippet": "skip=reachable(start,end,b-a+2*k+10);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            824,
+            825
+          ],
+          "snippet": "for(int j=a;j<b;j++)v.push_back(km[j]);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            869,
+            869
+          ],
+          "snippet": "count[p]=min<size_t>(j-i,1000000);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1271,
+            1271
+          ],
+          "snippet": "graph.rescue(reads,threads);"
+        }
+      ]
+    },
+    {
+      "id": "junctions",
+      "title": "Link and mark graph branches",
+      "detail": "Infer de Bruijn edges from k−1 base overlaps; mark branching sides at depth ≥10 before cleanup.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            886,
+            887
+          ],
+          "snippet": "neighbors[b]=min(((x<<2)|b)&mask,(y>>2)|(Key(3-b)<<(2*(k-1))));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            899,
+            899
+          ],
+          "snippet": "if(keys[q]==key&&count[q])a|=1<<b;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1160,
+            1160
+          ],
+          "snippet": "edges(threads);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1162,
+            1162
+          ],
+          "snippet": "unsigned depth=getenv(\"SPRIG_SAFE_DEPTH\")?stoul(getenv(\"SPRIG_SAFE_DEPTH\")):10;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1164,
+            1164
+          ],
+          "snippet": "for(size_t p=0;p<cap;p++)if(count[p]>=depth)risk[p]=(degree(adj[p]&15)>1?1:0)|(degree(adj[p]>>4)>1?2:0);"
+        }
+      ]
+    },
+    {
+      "id": "tips",
+      "title": "Trim dead-end tips",
+      "detail": "Prune tips of ≤max(180, 2k+30) vertices that meet local mean-depth versus junction-depth rules.",
+      "methods": [
+        "graph_simplification/dead_end_and_bubble_removal/tip_removal"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            978,
+            978
+          ],
+          "snippet": "if(in(o)||degree(out(o))!=1)continue;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            989,
+            989
+          ],
+          "snippet": "if(n==U64(-1)||nodes.size()>size_t(maxlen)||degree(in(n))<2)continue;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            992,
+            992
+          ],
+          "snippet": "bool extra=getenv(\"SPRIG_STRONG_TIPS\")&&((cov<=1.1&&other>=1.9)||(cov<=2.1&&other>=2*cov));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            993,
+            993
+          ],
+          "snippet": "(nodes.size()<=size_t(k+8)&&cov<=max(2.1,other*0.35))||(cov<other*0.15)||extra"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            996,
+            999
+          ],
+          "snippet": "for(size_t p:remove)if(count[p]){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1166,
+            1166
+          ],
+          "snippet": "for(int iter=0;iter<4;iter++){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1167,
+            1167
+          ],
+          "snippet": "size_t t=tips(getenv(\"SPRIG_STRONG_TIPS\")?max(180,2*k+30):2*k+30);"
+        }
+      ]
+    },
+    {
+      "id": "weak",
+      "title": "Prune weak branches",
+      "detail": "Prune branches with <3k+50 internal vertices, mean depth ≤2.1 and <40 % of the strongest alternative.",
+      "methods": [
+        "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            1141,
+            1146
+          ],
+          "snippet": "paths.push_back(path(o,b,3*k+50));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1146,
+            1146
+          ],
+          "snippet": "for(auto&x:paths)if(!x.nodes.empty()&&x.nodes.size()<size_t(3*k+50)&&x.cov<=2.1&&x.cov<best*0.4){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1152,
+            1155
+          ],
+          "snippet": "for(auto&v:removals)for(auto p:v)if(count[p]){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1169,
+            1170
+          ],
+          "snippet": "size_t w=getenv(\"SPRIG_WEAK\")?weak(threads):0;"
+        }
+      ]
+    },
+    {
+      "id": "bubbles",
+      "title": "Resolve graph bubbles",
+      "detail": "Keep the least-cost path by depth in bounded bubbles; repeat tip/branch/bubble cleanup up to 4 rounds.",
+      "methods": [
+        "graph_simplification/dead_end_and_bubble_removal/bubble_removal"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            1092,
+            1097
+          ],
+          "snippet": "double weight=log1p(1.0/(count[n>>1]+0.5))+1e-7*(keyhash(keys[n>>1])/18446744073709551616.0);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1098,
+            1098
+          ],
+          "snippet": "if(v[j].received==degree(in(n)))ready.push_back(j);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1099,
+            1099
+          ],
+          "snippet": "if(v.size()>size_t(6*k+150)||v[j].longest>4*k+100){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1109,
+            1109
+          ],
+          "snippet": "if(sink<0||failed||v[sink].longest-v[sink].shortest>12||v[sink].shortest<2)continue;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1118,
+            1118
+          ],
+          "snippet": "if(!nremove||nremove>size_t(3*k+80))continue;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1120,
+            1120
+          ],
+          "snippet": "for(size_t i=1;i<v.size();i++)if(!keep[i])remove.push_back(v[i].o>>1);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1166,
+            1166
+          ],
+          "snippet": "for(int iter=0;iter<4;iter++){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1171,
+            1174
+          ],
+          "snippet": "size_t b=getenv(\"SPRIG_SUPER\")?superbubbles(threads):bubbles();"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1174,
+            1174
+          ],
+          "snippet": "if(!t&&!w&&!b)break;"
+        }
+      ]
+    },
+    {
+      "id": "unitigs",
+      "title": "Extract and emit unitigs",
+      "detail": "Walk unused edges to branches or cycle closure; keep ≥next k+10 bp, or emit final contigs ≥500 bp.",
+      "methods": [
+        "repeat_and_path_resolution/path_selection/unitig_extraction"
+      ],
+      "condition": null,
+      "drops": "final contigs under 500 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            1186,
+            1186
+          ],
+          "snippet": "while(!edgeused(o,b)){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1197,
+            1203
+          ],
+          "snippet": "useedge(o,b,n);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1202,
+            1202
+          ],
+          "snippet": "if(o==start||degree(in(o))!=1||degree(out(o))!=1)break;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1205,
+            1205
+          ],
+          "snippet": "if(!carry&&o==start&&degree(in(start))==1&&degree(out(start))==1&&s.size()>size_t(k))s.resize(s.size()-k);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1206,
+            1206
+          ],
+          "snippet": "if(s.size()>=size_t(minimum)){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1213,
+            1213
+          ],
+          "snippet": "move(s),cov/nodes,move(q)"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1217,
+            1221
+          ],
+          "snippet": "for(int phase=0;phase<2;phase++)for(size_t p=0;p<cap;p++)if(count[p])for(int rev=0;rev<2;rev++){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1221,
+            1221
+          ],
+          "snippet": "for(int b=0;b<4;b++)if((outs>>b&1)&&!edgeused(o,b))walk(o,b);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1224,
+            1224
+          ],
+          "snippet": "return a.seq.size()>b.seq.size();"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1274,
+            1274
+          ],
+          "snippet": "contigs=graph.contigs(last?500:ks[pass+1]+10,!last);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1304,
+            1304
+          ],
+          "snippet": "ofstream out(argv[2]);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1311,
+            1312
+          ],
+          "snippet": "out<<\">sprig_\"<<i+1<<\" length=\"<<s.size()<<\" support=\"<<c<<'\\n';"
+        }
+      ]
+    },
+    {
+      "id": "relay",
+      "title": "Relay unitigs to larger k",
+      "detail": "Keep originals; replace carry with 2× ≤32,768 bp pieces, overlap next k−1; Q40, Q0 at marked crossings.",
+      "methods": [
+        "graph_model/de_bruijn_graph/iterative_multi_k_de_bruijn"
+      ],
+      "condition": "If another k remains",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src.cpp",
+          "lines": [
+            1192,
+            1195
+          ],
+          "snippet": "if(bad)uncertain.push_back(s.size());"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1195,
+            1195
+          ],
+          "snippet": "if(bad)uncertain.push_back(s.size()-k+1);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1209,
+            1209
+          ],
+          "snippet": "q.assign(s.size(),char(33+40));"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1210,
+            1210
+          ],
+          "snippet": "for(auto p:uncertain)if(p<q.size())q[p]='!';"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1255,
+            1255
+          ],
+          "snippet": "for(size_t pass=0;pass<ks.size();pass++){"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1259,
+            1259
+          ],
+          "snippet": "graph.setk(ks[pass]);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1276,
+            1279
+          ],
+          "snippet": "reads.seq.resize(original_bases);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1277,
+            1279
+          ],
+          "snippet": "reads.seq.resize(original_bases);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1282,
+            1290
+          ],
+          "snippet": "string q=c.qual.empty()?string(c.seq.size(),char(33+40)):c.qual;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1283,
+            1283
+          ],
+          "snippet": "size_t overlap=ks[pass+1]-1;"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1285,
+            1285
+          ],
+          "snippet": "size_t n=min<size_t>(32768,c.seq.size()-p);"
+        },
+        {
+          "file": "src.cpp",
+          "lines": [
+            1287,
+            1288
+          ],
+          "snippet": "reads.add(piece,quality);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "paired"
+    ],
+    [
+      "schedule"
+    ],
+    [
+      "count"
+    ],
+    [
+      "adapt"
+    ],
+    [
+      "correct"
+    ],
+    [
+      "rescue"
+    ],
+    [
+      "junctions"
+    ],
+    [
+      "tips"
+    ],
+    [
+      "weak"
+    ],
+    [
+      "bubbles"
+    ],
+    [
+      "unitigs"
+    ],
+    [
+      "relay"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 2,
+      "last_row": 11,
+      "label": "Repeat for each increasing k"
+    }
+  ],
+  "bypass": []
+}

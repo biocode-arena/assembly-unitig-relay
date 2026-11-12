@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Reconcile paired reads",
+    "Set initial k-mer sizes",
+    "Count canonical k-mers",
+    "Adapt the k-mer schedule",
+    "Correct read bases",
+    "Restore low-depth spans",
+    "Link and mark graph branches",
+    "Trim dead-end tips",
+    "Prune weak branches",
+    "Resolve graph bubbles",
+    "Extract and emit unitigs",
+    "Relay unitigs to larger k"
+  ],
+  "tool": "Unitig Relay",
+  "category": "assembly",
+  "ontology_task": "assembly",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 34,
+  "tool_method_count": 7,
+  "ontology_outside_count": 0,
+  "ontology_alt": "Unitig Relay ranks 14 of 23 in assembly (Combined 35.1, SOTA baseline 84.6). It uses 7 ontology methods; 0 are outside the reference library."
+}
